@@ -1,0 +1,206 @@
+- name: Ensure backend service group exists
+  ansible.builtin.group:
+    name: "{{ pnp_server_backend.group }}"
+    system: true
+  when: pnp_server_backend.enabled | bool
+
+- name: Ensure backend service user exists
+  ansible.builtin.user:
+    name: "{{ pnp_server_backend.user }}"
+    group: "{{ pnp_server_backend.group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ pnp_server_backend.base_dir }}"
+    create_home: false
+  when: pnp_server_backend.enabled | bool
+
+- name: Ensure backend base directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ pnp_server_backend.user }}"
+    group: "{{ pnp_server_backend.group }}"
+    mode: "0750"
+  loop:
+    - "{{ pnp_server_backend.base_dir }}"
+    - "{{ pnp_server_backend.bundle_dir }}"
+    - "{{ pnp_server_backend.log_dir }}"
+    - "{{ pnp_server_backend.git.checkout_dir | dirname }}"
+  when: pnp_server_backend.enabled | bool
+
+- name: Validate backend git settings
+  ansible.builtin.assert:
+    that:
+      - pnp_server_backend.git.repo | string | trim | length > 0
+      - pnp_server_backend.git.version | string | trim | length > 0
+    fail_msg: "pnp_server_backend.git.repo and pnp_server_backend.git.version must be defined."
+  when: pnp_server_backend.enabled | bool
+
+- name: Validate backend devices provide serial numbers
+  ansible.builtin.assert:
+    that:
+      - item.serial is defined
+      - item.serial | string | trim | length > 0
+    fail_msg: "Each backend device entry must define serial for open-pnp SERIAL.cfg mapping."
+  loop: "{{ _pnp_server_day0_devices_effective }}"
+  loop_control:
+    label: "{{ item.profile | default('missing-profile') }}"
+  when: pnp_server_backend.enabled | bool
+
+- name: Install backend runtime packages
+  ansible.builtin.package:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - openssl
+    state: present
+  when: pnp_server_backend.enabled | bool
+
+- name: Install git for backend source checkout
+  ansible.builtin.package:
+    name: git
+    state: present
+  when: pnp_server_backend.enabled | bool
+
+- name: Checkout backend source repository
+  ansible.builtin.git:
+    repo: "{{ pnp_server_backend.git.repo }}"
+    dest: "{{ pnp_server_backend.git.checkout_dir }}"
+    version: "{{ pnp_server_backend.git.version }}"
+    update: false
+  when: pnp_server_backend.enabled | bool
+
+- name: Copy backend source bundle from checkout
+  ansible.builtin.copy:
+    src: "{{ pnp_server_backend.git.checkout_dir }}/pnp/"
+    dest: "{{ pnp_server_backend.bundle_dir }}/"
+    remote_src: true
+    owner: "{{ pnp_server_backend.user }}"
+    group: "{{ pnp_server_backend.group }}"
+    mode: preserve
+  when: pnp_server_backend.enabled | bool
+
+- name: Check backend script exists after source sync
+  ansible.builtin.stat:
+    path: "{{ pnp_server_backend.script_path }}"
+  register: pnp_server_backend_script_stat
+  when: pnp_server_backend.enabled | bool
+
+# The git checkout and copy above fully support check_mode and are
+# simulated under --check, so the script genuinely doesn't exist yet on a
+# host that hasn't been provisioned for real — this would fail every
+# dry run regardless of whether the sync itself is correct.
+- name: Fail when backend script is missing after source sync
+  ansible.builtin.assert:
+    that:
+      - pnp_server_backend_script_stat.stat.exists
+    fail_msg: "backend script not found at {{ pnp_server_backend.script_path }} after source sync."
+  when: pnp_server_backend.enabled | bool and not ansible_check_mode
+
+- name: Create backend virtualenv
+  ansible.builtin.command:
+    cmd: python3 -m venv "{{ pnp_server_backend.venv_dir }}"
+    creates: "{{ pnp_server_backend.venv_dir }}/bin/activate"
+  when: pnp_server_backend.enabled | bool
+
+- name: Install backend Python dependencies
+  ansible.builtin.pip:
+    name: "{{ pnp_server_backend.pip_packages }}"
+    virtualenv: "{{ pnp_server_backend.venv_dir }}"
+    state: present
+  when: pnp_server_backend.enabled | bool
+
+- name: Ensure backend runtime tree ownership
+  ansible.builtin.file:
+    path: "{{ item }}"
+    owner: "{{ pnp_server_backend.user }}"
+    group: "{{ pnp_server_backend.group }}"
+    recurse: true
+  loop:
+    - "{{ pnp_server_backend.base_dir }}"
+    - "{{ pnp_server_backend.bundle_dir }}"
+    - "{{ pnp_server_backend.log_dir }}"
+    - "{{ pnp_server_backend.venv_dir }}"
+  when: pnp_server_backend.enabled | bool
+
+- name: Ensure config staging directory exists
+  ansible.builtin.file:
+    path: "{{ pnp_server_http.configs_src_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Check device map source exists
+  ansible.builtin.stat:
+    path: "{{ pnp_server_http.device_map_path }}"
+  register: pnp_server_device_map_stat
+
+# The device map is rendered by generate_day0.yaml's "Render Day-0 device
+# map" template task, which is check_mode-aware and simulated under
+# --check — the file genuinely doesn't exist yet on a fresh host, so this
+# would fail every dry run regardless of whether the render is correct.
+- name: Fail when device map source is missing
+  ansible.builtin.assert:
+    that:
+      - pnp_server_device_map_stat.stat.exists
+    fail_msg: "device map not found at {{ pnp_server_http.device_map_path }}."
+  when: not ansible_check_mode
+
+- name: Build backend config source map
+  ansible.builtin.set_fact:
+    _pnp_server_profile_cfg_map: >-
+      {{
+        _pnp_server_profile_cfg_map | default({})
+        | combine({item.name: pnp_server_http.profiles_src_dir ~ '/' ~ item.name ~ '.cfg'})
+      }}
+  loop: "{{ _pnp_server_day0_profiles_effective }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Render SERIAL.cfg files for open-pnp with device-specific parameters
+  ansible.builtin.template:
+    src: day0-minimal.cfg.j2
+    dest: "{{ pnp_server_http.configs_src_dir }}/{{ item.serial | string | trim | upper }}.cfg"
+    mode: "0640"
+  loop: "{{ _pnp_server_day0_devices_effective }}"
+  loop_control:
+    label: "{{ item.serial | default('missing-serial') }}"
+  when: item.serial is defined and item.serial | string | trim | length > 0
+
+- name: Render backend configuration
+  ansible.builtin.template:
+    src: open-pnp.toml.j2
+    dest: "{{ pnp_server_backend.config_path }}"
+    owner: "{{ pnp_server_backend.user }}"
+    group: "{{ pnp_server_backend.group }}"
+    mode: "0640"
+  when: pnp_server_backend.enabled | bool
+
+- name: Render backend image catalog
+  ansible.builtin.template:
+    src: images.toml.j2
+    dest: "{{ pnp_server_backend.images_path }}"
+    owner: "{{ pnp_server_backend.user }}"
+    group: "{{ pnp_server_backend.group }}"
+    mode: "0640"
+  when: pnp_server_backend.enabled | bool
+
+- name: Render backend systemd unit
+  ansible.builtin.template:
+    src: pnp-server.service.j2
+    dest: /etc/systemd/system/{{ pnp_server_backend.service_name }}.service
+    mode: "0644"
+    owner: root
+    group: root
+  notify:
+    - Reload systemd
+    - Restart pnp-server
+  when: pnp_server_backend.enabled | bool
+
+- name: Enable and start backend service
+  ansible.builtin.systemd:
+    name: "{{ pnp_server_backend.service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: pnp_server_backend.enabled | bool
