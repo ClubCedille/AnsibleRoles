@@ -1,5 +1,5 @@
 namespace: "cedille"
-name: "cisco-3850"
+name: "cisco3850"
 description: "Collection de rôles Ansible pour gérer les switches Cisco 3850"
 version: "1.0.3"
 readme: "./docs/README.md"
