@@ -1,6 +1,4 @@
 ---
-
-
 - name: Stop the VMs if to be deleted
   community.proxmox.proxmox_kvm:
     # Proxmox API connection details
@@ -14,7 +12,6 @@
     state: stopped
   when: vm_delete_if_exists | default(false)
   delegate_to: localhost
-
 
 - name: Delete the VM if needed
   community.proxmox.proxmox_kvm:
@@ -145,6 +142,7 @@
     ostype: "{{ vm_os_type | default('l26') }}"
     onboot: "{{ vm_onboot | default(true) }}"
     agent: true
+    update_unsafe: "{{ vm_update_unsafe | default(false) }}"
     state: present
   when: not (vm_delete_if_exists | default(false))
   delegate_to: localhost
@@ -272,7 +270,6 @@
     state: started
   when: (vm_start_after_creation | default(false)) and not (vm_delete_if_exists | default(false))
   delegate_to: localhost
-
 #TODO: Faire en sorte que ça fonctionne quand on crée une VM sur Proxmox
 # - name: Wait for SSH to become available
 #   ansible.builtin.wait_for:

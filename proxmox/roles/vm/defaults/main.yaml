@@ -1,5 +1,4 @@
 ---
-
 vm_proxmox_api:
   user: "root"
   password:
@@ -74,3 +73,5 @@ vm_cloud_init_storage:
 
 vm_delete_if_exists: false
 vm_start_after_creation: true
+
+vm_update_unsafe: false
