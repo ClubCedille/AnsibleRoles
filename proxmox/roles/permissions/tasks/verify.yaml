@@ -20,13 +20,18 @@
   no_log: true
   check_mode: false
   delegate_to: localhost
+  when: permissions_proxmox_api.api_token_id | default('', true) | length == 0
 
 - name: Read current ACLs from Proxmox API
   ansible.builtin.uri:
     url: "https://{{ permissions_proxmox_api.host }}:{{ permissions_proxmox_api.port | default(8006) }}/api2/json/access/acl"
     method: GET
-    headers:
-      Cookie: "PVEAuthCookie={{ permissions_api_ticket.json.data.ticket }}"
+    headers: >-
+      {{
+        {'Authorization': 'PVEAPIToken=' ~ permissions_proxmox_api.api_token_id ~ '=' ~ permissions_proxmox_api.api_token_secret}
+        if permissions_proxmox_api.api_token_id | default('', true) | length > 0
+        else {'Cookie': 'PVEAuthCookie=' ~ permissions_api_ticket.json.data.ticket}
+      }}
     validate_certs: "{{ permissions_proxmox_api.validate_certs | default(false) | bool }}"
     status_code: 200
     return_content: true

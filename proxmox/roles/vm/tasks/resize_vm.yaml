@@ -17,8 +17,10 @@
 
 - name: Resize existing VM (cores/memory)
   community.proxmox.proxmox_kvm:
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     vmid: "{{ vm_id }}"

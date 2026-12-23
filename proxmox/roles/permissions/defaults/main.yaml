@@ -1,12 +1,12 @@
 ---
 
-# Connexion à l'API Proxmox. Même forme que vm_proxmox_api (rôle cedille.proxmox.vm)
-# pour pouvoir réutiliser les credentials déjà vaultés dans l'inventaire appelant.
+# Connexion à l'API Proxmox. Même forme que les autres rôles de la collection :
+# user/password ou api_token_id/api_token_secret.
 # Les modules community.proxmox sont toujours exécutés en delegate_to: localhost.
 permissions_proxmox_api:
-  user: "root@pam"
-  password:
   host:
+  api_token_id:
+  api_token_secret:
   port: 8006
   # Certificat souvent auto-signé ou émis pour le hostname alors que l'API est
   # jointe par IP : la validation stricte échoue avant l'authentification.

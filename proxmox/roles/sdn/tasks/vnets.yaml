@@ -1,8 +1,10 @@
 ---
 - name: Ensure SDN vnets are in desired state
   community.proxmox.proxmox_vnet:
-    api_user: "{{ sdn_proxmox_api.user }}"
-    api_password: "{{ sdn_proxmox_api.password }}"
+    api_user: "{{ sdn_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ sdn_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ sdn_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ sdn_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ sdn_proxmox_api.host }}"
     api_port: "{{ sdn_proxmox_api.port | default(8006) }}"
     validate_certs: "{{ sdn_proxmox_api.validate_certs | default(false) }}"

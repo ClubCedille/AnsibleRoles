@@ -13,7 +13,7 @@ Assurez-vous que le fichier `requirements.yml` est présent à la racine de votr
 ```yaml
 collections:
   - name: cedille.proxmox
-    version: "1.0.1"
+    version: "4.0.0"
 ```
 
 ## Rôles disponibles
@@ -65,11 +65,19 @@ Pour utiliser les rôles de la collection Proxmox dans vos playbooks Ansible, vo
 
 ### Rôle `sdn`
 
+Les rôles `vm`, `sdn` et `permissions` acceptent l'authentification par mot de
+passe (`user`/`password`) ou par token (`api_token_id`/`api_token_secret`), mais
+pas les deux à la fois. Pour `vm`, `vm_proxmox_api.password` est déprécié et
+sera retiré dans la prochaine version majeure de `cedille.proxmox`. Les champs
+non utilisés sont omis des paramètres des modules. L'identifiant du token suit
+le format Proxmox, par exemple `ansible@pve!automation`; son secret devrait être
+conservé dans Ansible Vault.
+
 ```yaml
 sdn_proxmox_api:
-  user: "root@pam"
-  password: "{{ pve_api_password }}"
   host: "10.0.21.51"
+  api_token_id: "{{ pve_api_token_id }}"
+  api_token_secret: "{{ pve_api_token_secret }}"
   validate_certs: false
 
 sdn_zones:
@@ -89,13 +97,14 @@ dry-run, le rôle lit l'état courant et rapporte les écarts sans échouer ;
 ### Rôle `permissions`
 
 Le rôle consomme `permissions_proxmox_api` (même forme que `vm_proxmox_api`) et une
-liste d'ACL désirées :
+liste d'ACL désirées. `sdn_proxmox_api` et `permissions_proxmox_api` acceptent soit
+`user`/`password`, soit `api_token_id`/`api_token_secret` :
 
 ```yaml
 permissions_proxmox_api:
-  user: "root@pam"
-  password: "{{ pve_api_password }}"
   host: "10.0.21.51"
+  api_token_id: "{{ pve_api_token_id }}"
+  api_token_secret: "{{ pve_api_token_secret }}"
   validate_certs: false
 
 permissions_acls:
