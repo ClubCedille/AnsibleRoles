@@ -2,8 +2,10 @@
 - name: Stop the VMs if to be deleted
   community.proxmox.proxmox_kvm:
     # Proxmox API connection details
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     # VM identification
@@ -16,8 +18,10 @@
 - name: Delete the VM if needed
   community.proxmox.proxmox_kvm:
     # Proxmox API connection details
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     # VM identification
@@ -91,8 +95,10 @@
 
 - name: Ensure Proxmox pool exists
   community.proxmox.proxmox_pool:
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     poolid: "{{ vm_pool }}"
@@ -106,8 +112,10 @@
   community.proxmox.proxmox_kvm:
     description: "=== ANSIBLE MANAGED VM ==="
     # Proxmox API connection details
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     # VM identification
@@ -150,8 +158,10 @@
 - name: Attach disk to the VM
   community.proxmox.proxmox_disk:
     # Proxmox API connection details
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     # VM identification
@@ -188,8 +198,10 @@
   # (confirmed live — 6 hosts run in parallel against the same new pool
   # failed with no usable error message, one at a time succeeded fine).
   community.proxmox.proxmox_pool_member:
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     poolid: "{{ vm_pool }}"
@@ -213,8 +225,10 @@
   # resize_vm.yaml) — this is the task that actually converges tags on
   # already-existing VMs.
   community.proxmox.proxmox_kvm:
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     vmid: "{{ vm_id }}"
@@ -228,8 +242,10 @@
 - name: Resize the VM disk
   community.proxmox.proxmox_disk:
     # Proxmox API connection details
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     # VM identification
@@ -244,8 +260,10 @@
 - name: Change the boot order
   community.proxmox.proxmox_kvm:
     # Proxmox API connection details
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     # VM identification
@@ -260,8 +278,10 @@
 - name: Start the VM
   community.proxmox.proxmox_kvm:
     # Proxmox API connection details
-    api_user: "{{ vm_proxmox_api.user }}"
-    api_password: "{{ vm_proxmox_api.password }}"
+    api_user: "{{ vm_proxmox_api.user | default(omit, true) }}"
+    api_password: "{{ vm_proxmox_api.password | default(omit, true) }}"
+    api_token_id: "{{ vm_proxmox_api.api_token_id | default(omit, true) }}"
+    api_token_secret: "{{ vm_proxmox_api.api_token_secret | default(omit, true) }}"
     api_host: "{{ vm_proxmox_api.host }}"
     validate_certs: "{{ vm_proxmox_api.validate_certs | default(false) }}"
     # VM identification

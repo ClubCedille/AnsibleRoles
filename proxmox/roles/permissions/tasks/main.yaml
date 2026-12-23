@@ -2,9 +2,18 @@
 - name: Validate Proxmox permissions inputs
   ansible.builtin.assert:
     that:
-      - permissions_proxmox_api.host is defined and permissions_proxmox_api.host | length > 0
-      - permissions_proxmox_api.user is defined and permissions_proxmox_api.user | length > 0
-      - permissions_proxmox_api.password is defined and permissions_proxmox_api.password | length > 0
+      - permissions_proxmox_api.host | default('', true) | length > 0
+      - >-
+        (permissions_proxmox_api.user | default('', true) | length > 0) ==
+        (permissions_proxmox_api.password | default('', true) | length > 0)
+      - >-
+        (permissions_proxmox_api.api_token_id | default('', true) | length > 0) ==
+        (permissions_proxmox_api.api_token_secret | default('', true) | length > 0)
+      - >-
+        ((permissions_proxmox_api.user | default('', true) | length > 0) and
+         (permissions_proxmox_api.password | default('', true) | length > 0)) !=
+        ((permissions_proxmox_api.api_token_id | default('', true) | length > 0) and
+         (permissions_proxmox_api.api_token_secret | default('', true) | length > 0))
       - permissions_acls is defined and permissions_acls is sequence
       - permissions_roles is defined and permissions_roles is sequence
       - permissions_roles | selectattr('roleid', 'defined') | list | length == permissions_roles | length
@@ -12,8 +21,10 @@
       - permissions_acls | selectattr('roleid', 'defined') | list | length == permissions_acls | length
       - permissions_acls | selectattr('ugid', 'defined') | list | length == permissions_acls | length
     fail_msg: >-
-      permissions_proxmox_api.host/user/password et les listes permissions_acls
-      /permissions_roles (avec path, roleid et ugid pour les ACL) sont requis.
+      permissions_proxmox_api.host, exactement une méthode d'authentification
+      complète (user/password ou api_token_id/api_token_secret) et les listes
+      permissions_acls /permissions_roles (avec path, roleid et ugid pour les
+      ACL) sont requis.
 
 - name: Refuse to manage Proxmox built-in roles
   ansible.builtin.assert:

@@ -1,8 +1,8 @@
 ---
 vm_proxmox_api:
-  user: "root"
-  password:
   host:
+  api_token_id:
+  api_token_secret:
   # Les nœuds Proxmox utilisent couramment un certificat auto-signé ou émis
   # pour leur hostname, alors que l'API est souvent jointe par IP:8006 (ex.
   # 10.0.21.51:8006). La vérification TLS stricte échoue donc avec

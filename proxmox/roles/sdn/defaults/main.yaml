@@ -2,9 +2,9 @@
 
 # API Proxmox. Mêmes clés que les autres rôles de la collection.
 sdn_proxmox_api:
-  user: "root@pam"
-  password:
   host:
+  api_token_id:
+  api_token_secret:
   port: 8006
   validate_certs: false
 

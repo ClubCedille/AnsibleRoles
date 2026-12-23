@@ -1,4 +1,30 @@
 ---
+- name: Warn about deprecated Proxmox API password authentication
+  ansible.builtin.debug:
+    msg: >-
+      DEPRECATION WARNING: vm_proxmox_api.password is deprecated and will be
+      removed in the next major version of cedille.proxmox. Use
+      api_token_id/api_token_secret instead.
+  when: vm_proxmox_api.password is defined
+
+- name: Validate Proxmox VM API credentials
+  ansible.builtin.assert:
+    that:
+      - vm_proxmox_api.host | default('', true) | length > 0
+      - >-
+        (vm_proxmox_api.user | default('', true) | length > 0) ==
+        (vm_proxmox_api.password | default('', true) | length > 0)
+      - >-
+        (vm_proxmox_api.api_token_id | default('', true) | length > 0) ==
+        (vm_proxmox_api.api_token_secret | default('', true) | length > 0)
+      - >-
+        ((vm_proxmox_api.user | default('', true) | length > 0) and
+         (vm_proxmox_api.password | default('', true) | length > 0)) !=
+        ((vm_proxmox_api.api_token_id | default('', true) | length > 0) and
+         (vm_proxmox_api.api_token_secret | default('', true) | length > 0))
+    fail_msg: >-
+      vm_proxmox_api.host et exactement une méthode d'authentification complète
+      (user/password ou api_token_id/api_token_secret) sont requis.
 
 - name: Create VM on Proxmox
   ansible.builtin.include_tasks:
