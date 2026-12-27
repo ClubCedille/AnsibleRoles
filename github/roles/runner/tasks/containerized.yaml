@@ -57,7 +57,16 @@
       RUNNER_GROUP: "{{ github_runner_group }}"
       LABELS: "{{ github_runner_labels | join(',') }}"
       START_DOCKER_SERVICE: "{{ github_runner_docker_in_docker | string | lower }}"
-      DISABLE_AUTO_UPDATE: "true"
+      # Auto-update activé : le runner se met à jour lui-même au démarrage
+      # quand la version embarquée dans l'image est obsolète, au lieu
+      # d'échouer ("Runner version vX is deprecated and cannot receive
+      # messages") et de boucler en restart. Avec DISABLE_AUTO_UPDATE=true,
+      # une image myoung34/github-runner:latest dont le binaire baked-in
+      # devient déprécié par GitHub rend le runner inutilisable sans
+      # intervention (incident 2026-12 : 2.337.0 déprécié, boucle
+      # d'enregistrement 404). Le fichier /actions-runner n'étant pas
+      # bind-monté, la mise à jour auto persiste dans le FS du conteneur.
+      DISABLE_AUTO_UPDATE: "false"
     state: started
     comparisons:
       "*": strict
