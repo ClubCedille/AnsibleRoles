@@ -6,9 +6,12 @@
   become: true
 
 - name: Recreate PowerDNS after config change
-  ansible.builtin.command:
-    cmd: docker compose up -d --force-recreate pdns
-    chdir: "{{ pdns_deploy_dir }}"
+  community.docker.docker_compose_v2:
+    project_src: "{{ pdns_deploy_dir }}"
+    services:
+      - pdns
+    state: present
+    recreate: always
   when: pdns_config_file is changed
   changed_when: true
   become: true
