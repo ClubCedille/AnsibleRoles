@@ -1,0 +1,6 @@
+---
+- name: Verify HA status
+  vyos.vyos.vyos_command:
+    commands:
+      - show vrrp
+      - show conntrack-sync status

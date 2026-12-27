@@ -1,0 +1,27 @@
+---
+# TODO: standards complets du rôle (scénario Molecule + workflow CI).
+- name: Préparer les zones directes, inverses et autoritatives
+  ansible.builtin.include_tasks: prepare_zone_data.yaml
+
+- name: Créer le répertoire des zones
+  ansible.builtin.file:
+    path: "{{ pdns_deploy_dir }}/zones"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  become: true
+
+- name: Générer les fichiers de zone depuis l'inventaire et les records manuels
+  ansible.builtin.template:
+    src: pdns-zone.j2
+    dest: "{{ pdns_deploy_dir }}/zones/{{ item.name }}.zone"
+    owner: root
+    group: root
+    mode: "0640"
+  loop: "{{ pdns_zones }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: pdns_zones_files
+  notify: Charger atomiquement les zones modifiées dans PowerDNS
+  become: true

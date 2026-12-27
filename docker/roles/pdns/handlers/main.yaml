@@ -1,0 +1,14 @@
+---
+- name: Restart systemd-resolved
+  ansible.builtin.service:
+    name: systemd-resolved
+    state: restarted
+  become: true
+
+- name: Recreate PowerDNS after config change
+  ansible.builtin.command:
+    cmd: docker compose up -d --force-recreate pdns
+    chdir: "{{ pdns_deploy_dir }}"
+  when: pdns_config_file is changed
+  changed_when: true
+  become: true

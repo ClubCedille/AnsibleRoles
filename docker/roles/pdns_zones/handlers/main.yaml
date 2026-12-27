@@ -1,0 +1,21 @@
+---
+- name: Charger atomiquement les zones modifiées dans PowerDNS
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - exec
+      - -T
+      - pdns
+      - pdnsutil
+      - zone
+      - load
+      - "{{ item.item.name }}."
+      - "/zones/{{ item.item.name }}.zone"
+    chdir: "{{ pdns_deploy_dir }}"
+  loop: "{{ pdns_zones_files.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.changed
+  changed_when: true
+  become: true

@@ -63,7 +63,7 @@ jobs:
           ansible-galaxy collection install \
             community.proxmox community.general community.crypto \
             community.docker community.postgresql ansible.netcommon \
-            ansible.posix oxlorg.opnsense netbox.netbox
+            ansible.posix oxlorg.opnsense netbox.netbox vyos.vyos
 
       - name: ansible-lint (changed roles)
         if: steps.changed.outputs.roles != ''

@@ -1,0 +1,83 @@
+---
+# TODO: standards complets du rôle (scénario Molecule + workflow CI).
+- name: Vérifier que les variables VRRP requises sont définies
+  ansible.builtin.assert:
+    that:
+      - vrrp.groups is defined
+      - vrrp.conntrack_sync is defined
+      - vrrp_priority is defined
+      - vrrp_peer_sync_ip is defined
+    fail_msg: >-
+      Définissez vrrp (groups, conntrack_sync), vrrp_priority et
+      vrrp_peer_sync_ip dans l'inventaire.
+
+- name: Configure VRRP global parameters
+  vyos.vyos.vyos_ha:
+    state: merged
+    config:
+      vrrp:
+        snmp: enabled
+        global_parameters:
+          version: "{{ vrrp.version | default(2) | string }}"
+          garp:
+            master_refresh: "{{ vrrp.master_refresh | int }}"
+            master_refresh_repeat: "{{ vrrp.master_refresh_repeat | int }}"
+            master_repeat: "{{ vrrp.master_repeat | int }}"
+    notify: Verify HA status
+
+- name: Configure VRRP groups
+  vyos.vyos.vyos_ha:
+    state: merged
+    config:
+      vrrp:
+        groups:
+          - name: "{{ item.name }}"
+            interface: "{{ item.interface }}"
+            vrid: "{{ item.vrid | int }}"
+            address: "{{ item.address }}"
+            description: "{{ item.description }}"
+            priority: "{{ vrrp_priority | int }}"
+            preempt_delay: "{{ vrrp.preempt_delay | int }}"
+            disable: "{{ item.disable | default(false) }}"
+  loop: "{{ vrrp.groups }}"
+  loop_control:
+    label: "{{ item.name }} ({{ item.interface }} vrid {{ item.vrid }})"
+  notify: Verify HA status
+
+- name: Configure VRRP sync-groups
+  vyos.vyos.vyos_ha:
+    state: merged
+    config:
+      vrrp:
+        sync_groups:
+          - name: "{{ vrrp.sync_group | default('sync') }}"
+            member: "{{ vrrp.groups | map(attribute='name') | list }}"
+  notify: Verify HA status
+
+- name: Configure conntrack-sync failover
+  vyos.vyos.vyos_config:
+    lines:
+      - "{{ 'set service conntrack-sync failover-mechanism vrrp sync-group ' + vrrp.sync_group }}"
+      - "{{ 'set service conntrack-sync interface ' + vrrp.conntrack_sync.sync_interface + ' peer ' + vrrp_peer_sync_ip }}"
+      - "{{ 'set service conntrack-sync interface ' + vrrp.conntrack_sync.sync_interface + ' port ' + (vrrp.conntrack_sync.port | string) }}"
+    save: true
+
+- name: Configure conntrack-sync accepted protocols
+  vyos.vyos.vyos_config:
+    lines:
+      - "{{ 'set service conntrack-sync accept-protocol ' + item }}"
+    save: true
+  loop: "{{ vrrp.conntrack_sync.protocols }}"
+
+- name: Configure conntrack-sync purge protocol
+  vyos.vyos.vyos_config:
+    lines:
+      - "{{ 'set service conntrack-sync purge-timeout ' + (vrrp.conntrack_sync.purge_timeout | string) }}"
+    save: true
+
+- name: Configure conntrack-sync startup resync
+  vyos.vyos.vyos_config:
+    lines:
+      - "set service conntrack-sync startup-resync"
+    save: true
+  when: vrrp.conntrack_sync.startup_resync | bool

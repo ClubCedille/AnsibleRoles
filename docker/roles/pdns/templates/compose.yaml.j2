@@ -1,0 +1,54 @@
+---
+# Généré par Ansible via cedille.docker.install — ne pas éditer à la main.
+# Recursor sur :53 (clients DHCP) -> forward-zones vers l'Auth en interne.
+services:
+  postgres:
+    image: "{{ pdns_postgres_image }}"
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "{{ pdns_db_name }}"
+      POSTGRES_USER: "{{ pdns_db_user }}"
+      POSTGRES_PASSWORD: "{{ pdns_db_password }}"
+    volumes:
+      - "{{ pdns_postgres_volume }}:/var/lib/postgresql/data"
+      # Le schéma n'est appliqué qu'à l'initialisation d'un volume vide.
+      - ./schema.pgsql.sql:/docker-entrypoint-initdb.d/01-schema.pgsql.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ pdns_db_user }} -d {{ pdns_db_name }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Autoritatif : joint uniquement sur le réseau interne Docker, pas exposé sur :53.
+  pdns:
+    image: "{{ pdns_pdns_image }}"
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "{{ pdns_api_port }}:8081/tcp"
+    volumes:
+      # Config partagée avec pdnsutil (pour `pdnsutil zone load`).
+      - ./pdns.conf:/etc/powerdns/pdns.d/00-cedille.conf:ro
+      - ./zones:/zones:ro
+
+  # Récursif : point d'entrée pour les clients (DHCP name-server), forwarding des
+  # zones locales vers l'autoritatif et du reste vers les upstreams publics.
+  recursor:
+    image: "{{ pdns_recursor_image }}"
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      pdns:
+        condition: service_started
+    ports:
+      - "{{ pdns_dns_port }}:53/tcp"
+      - "{{ pdns_dns_port }}:53/udp"
+    command:
+      - --forward-zones={{ pdns_authoritative_zones | map('regex_replace', '$', '=pdns:' ~ pdns_auth_port) | join(',') }}
+      - --forward-zones-recurse=.={{ pdns_upstream_resolvers | join(';') }}
+      - --allow-from={{ pdns_recursor_allow_from }}
+      - --dnssec={{ pdns_recursor_dnssec }}
