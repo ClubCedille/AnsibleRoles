@@ -1,18 +1,15 @@
 ---
 - name: Charger atomiquement les zones modifiées dans PowerDNS
-  ansible.builtin.command:
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ pdns_deploy_dir }}"
+    service: pdns
     argv:
-      - docker
-      - compose
-      - exec
-      - -T
-      - pdns
       - pdnsutil
       - zone
       - load
       - "{{ item.item.name }}."
       - "/zones/{{ item.item.name }}.zone"
-    chdir: "{{ pdns_deploy_dir }}"
+    tty: false  # équivalent de `docker compose exec -T`
   loop: "{{ pdns_zones_files.results }}"
   loop_control:
     label: "{{ item.item.name }}"
