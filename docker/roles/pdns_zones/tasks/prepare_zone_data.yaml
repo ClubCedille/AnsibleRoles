@@ -1,0 +1,21 @@
+---
+# Construit une seule source de données pour les fichiers de zone et le Recursor.
+# Les variables pdns_* sont partagées avec cedille.docker.pdns et l'inventaire.
+- name: Générer les zones inverses depuis le catalogue réseau
+  ansible.builtin.set_fact:  # noqa: var-naming[no-role-prefix]
+    pdns_generated_reverse_zones: >-
+      {{ networks | cedille_dns_reverse_zones(pdns_reverse_manual_records) }}
+
+- name: Assembler les zones directes et inverses
+  ansible.builtin.set_fact:  # noqa: var-naming[no-role-prefix]
+    pdns_zones: "{{ pdns_forward_zones + pdns_generated_reverse_zones }}"
+
+- name: Dériver les zones autoritatives et vérifier leur unicité
+  ansible.builtin.set_fact:  # noqa: var-naming[no-role-prefix]
+    pdns_authoritative_zones: "{{ pdns_zones | map(attribute='name') | list }}"
+
+- name: Vérifier que les noms de zone sont uniques
+  ansible.builtin.assert:
+    that:
+      - pdns_authoritative_zones | length == (pdns_authoritative_zones | unique | length)
+    fail_msg: "Plusieurs définitions produisent le même nom de zone PowerDNS."

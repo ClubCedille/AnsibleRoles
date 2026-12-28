@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  author: Cedille
+  description: >
+    Rôle Ansible pour déployer la paire PowerDNS (Authoritative + Recursor) et
+    PostgreSQL en Docker Compose.
+  license: GPL-3.0-or-later
+  min_ansible_version: "2.15"
+  platforms:
+    - name: GenericLinux
+      versions:
+        - all
+  galaxy_tags:
+    - dns
+    - powerdns
+    - docker
+
+dependencies: []

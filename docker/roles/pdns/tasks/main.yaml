@@ -1,0 +1,101 @@
+---
+# TODO: standards complets du rôle (scénario Molecule + workflow CI).
+- name: Préparer les zones directes, inverses et autoritatives
+  ansible.builtin.include_role:
+    name: cedille.docker.pdns_zones
+    tasks_from: prepare_zone_data
+
+- name: Vérifier que les secrets propres à l'hôte sont définis
+  ansible.builtin.assert:
+    that:
+      - pdns_db_password is defined
+      - pdns_db_password | length > 0
+      - pdns_api_key is defined
+      - pdns_api_key | length > 0
+    fail_msg: >-
+      Définissez pdns_db_password et pdns_api_key (via ansible-vault
+      encrypt_string) dans les host_vars de {{ inventory_hostname }}.
+
+- name: Désactiver le stub listener de systemd-resolved
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/resolved.conf
+    regexp: '^#?DNSStubListener='
+    line: 'DNSStubListener=no'
+  notify: Restart systemd-resolved
+  become: true
+
+# Sans cela, /etc/resolv.conf continue de pointer vers 127.0.0.53 une fois
+# le stub désactivé, et l'hôte perd sa résolution DNS (apt, pulls Docker…).
+- name: Pointer /etc/resolv.conf vers les resolveurs réels de systemd-resolved
+  ansible.builtin.file:
+    src: /run/systemd/resolve/resolv.conf
+    dest: /etc/resolv.conf
+    state: link
+    force: true
+  become: true
+
+- name: Appliquer le restart de systemd-resolved avant de démarrer PowerDNS
+  ansible.builtin.meta: flush_handlers
+
+- name: Créer le répertoire de déploiement
+  ansible.builtin.file:
+    path: "{{ pdns_deploy_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  become: true
+
+- name: Créer le répertoire des fichiers de zone
+  ansible.builtin.file:
+    path: "{{ pdns_deploy_dir }}/zones"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  become: true
+
+- name: Copier le schéma SQL PostgreSQL PowerDNS
+  ansible.builtin.copy:
+    src: schema.pgsql.sql
+    dest: "{{ pdns_deploy_dir }}/schema.pgsql.sql"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Générer la configuration Auth (partagée avec pdnsutil)
+  ansible.builtin.template:
+    src: pdns.conf.j2
+    dest: "{{ pdns_deploy_dir }}/pdns.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  register: pdns_config_file
+  notify: Recreate PowerDNS after config change
+  become: true
+
+# Les vars passées à include_role sont évaluées dans le contexte du rôle
+# appelé ; on fige donc le chemin dans un fait pour qu'il pointe vers ce rôle.
+- name: Résoudre le chemin du template compose du rôle
+  ansible.builtin.set_fact:
+    pdns_compose_template_src: "{{ role_path }}/templates/compose.yaml.j2"
+
+- name: Installer Docker et déployer la stack PowerDNS
+  ansible.builtin.include_role:
+    name: cedille.docker.install
+  vars:
+    install_docker_compose_source_type: template
+    install_docker_compose_template_src: "{{ pdns_compose_template_src }}"
+    install_docker_compose_filename: compose.yaml
+    install_docker_compose_target_dir: "{{ pdns_deploy_dir }}"
+    install_docker_compose_owner: root
+    install_docker_compose_group: root
+    install_docker_registry_mirror_enabled: false
+    docker_registry_mirror_enabled: false
+
+- name: Restreindre les permissions du compose (secrets DB + API key)
+  ansible.builtin.file:
+    path: "{{ pdns_deploy_dir }}/compose.yaml"
+    mode: "0600"
+  become: true

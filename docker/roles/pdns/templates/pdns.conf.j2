@@ -1,0 +1,19 @@
+# Généré par Ansible — ne pas éditer à la main.
+# Monté dans /etc/powerdns/pdns.d/ : lu à la fois par pdns_server et pdnsutil.
+launch=gpgsql
+gpgsql-host=postgres
+gpgsql-port=5432
+gpgsql-dbname={{ pdns_db_name }}
+gpgsql-user={{ pdns_db_user }}
+gpgsql-password={{ pdns_db_password }}
+local-address=0.0.0.0
+local-port={{ pdns_auth_port }}
+api=yes
+api-key={{ pdns_api_key }}
+webserver=yes
+webserver-address=0.0.0.0
+webserver-allow-from={{ pdns_webserver_allow_from }}
+loglevel={{ pdns_loglevel }}
+{% for key, value in pdns_extra_config.items() %}
+{{ key | replace('_', '-') }}={{ value }}
+{% endfor %}

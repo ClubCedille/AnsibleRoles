@@ -1,0 +1,19 @@
+---
+# TODO: standards complets du rôle (scénario Molecule + workflow CI).
+- name: Vérifier que le ruleset principal est défini
+  ansible.builtin.assert:
+    that:
+      - rules_main_ruleset.name is defined
+      - rules_main_ruleset.rules is defined
+    fail_msg: "Définissez rules_main_ruleset (name, description, default_action, rules)."
+
+- name: Create firewall rules
+  vyos.vyos.vyos_firewall_rules:
+    config:
+      - afi: ipv4
+        rule_sets:
+          - name: "{{ rules_main_ruleset.name }}"
+            description: "{{ rules_main_ruleset.description }}"
+            default_action: "{{ rules_main_ruleset.default_action | default('drop') }}"
+            rules: "{{ rules_main_ruleset.rules }}"
+    state: merged

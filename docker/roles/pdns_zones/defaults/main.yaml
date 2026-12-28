@@ -1,0 +1,5 @@
+---
+# Les variables pdns_* sont partagées avec cedille.docker.pdns et l'inventaire.
+pdns_deploy_dir: "/opt/pdns"  # noqa: var-naming[no-role-prefix]
+pdns_forward_zones: []  # noqa: var-naming[no-role-prefix]
+pdns_reverse_manual_records: {}  # noqa: var-naming[no-role-prefix]

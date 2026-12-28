@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  author: Cedille
+  description: >
+    Rôle Ansible pour configurer le ruleset firewall principal sur VyOS.
+  license: GPL-3.0-or-later
+  min_ansible_version: "2.15"
+  platforms:
+    - name: GenericLinux
+      versions:
+        - all
+  galaxy_tags:
+    - vyos
+    - network
+    - firewall
+
+dependencies: []

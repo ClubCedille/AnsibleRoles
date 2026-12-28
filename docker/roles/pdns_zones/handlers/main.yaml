@@ -1,0 +1,18 @@
+---
+- name: Charger atomiquement les zones modifiées dans PowerDNS
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ pdns_deploy_dir }}"
+    service: pdns
+    argv:
+      - pdnsutil
+      - zone
+      - load
+      - "{{ item.item.name }}."
+      - "/zones/{{ item.item.name }}.zone"
+    tty: false  # équivalent de `docker compose exec -T`
+  loop: "{{ pdns_zones_files.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.changed
+  changed_when: true
+  become: true

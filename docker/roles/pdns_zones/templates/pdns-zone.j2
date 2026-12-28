@@ -1,0 +1,59 @@
+; Zone générée par Ansible depuis pdns_zones — ne pas éditer à la main.
+$TTL {{ pdns_zone_default_ttl }}
+@ IN SOA {{ pdns_zone_primary }}. {{ pdns_zone_hostmaster }}. (
+    {{ pdns_zone_serial }} ; serial
+    3600                   ; refresh
+    600                    ; retry
+    604800                 ; expire
+    300                    ; minimum
+)
+{% for ns in pdns_zone_nameservers %}
+@ IN NS {{ ns if ns.endswith('.') else ns ~ '.' }}
+{% endfor %}
+{% for r in item.records | default([]) %}
+{{ r.name }} {{ r.ttl | default(pdns_zone_default_ttl) }} IN {{ r.type }}{% if r.prio is defined %} {{ r.prio }}{% endif %} {{ r.content }}
+{% endfor %}
+{% for delegation in item.delegations | default([]) %}
+; CNAMEs RFC 2317 vers {{ delegation.zone }}.
+{% for octet in range(delegation.start | int, (delegation.end | int) + 1) %}
+{% set owner = octet | string %}
+{% set manual_types = item.records | default([]) | selectattr('name', 'equalto', owner) | map(attribute='type') | map('upper') | list %}
+{% if 'CNAME' not in manual_types and 'A' not in manual_types and 'PTR' not in manual_types %}
+{{ owner }} {{ pdns_zone_default_ttl }} IN CNAME {{ owner }}.{{ delegation.zone }}.
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% if item.name == pdns_inventory_zone | default('') %}
+; A records générés depuis les hôtes de l'inventaire Cedille ayant ansible_host.
+{% for hostname in groups['all'] | sort %}
+{% set host_ip = hostvars[hostname].ansible_host | default('') %}
+{% if host_ip and hostname.endswith('.' ~ item.name) %}
+{% set owner = hostname[:-(item.name | length + 1)] %}
+{% set manual_types = item.records | default([]) | selectattr('name', 'equalto', owner) | map(attribute='type') | map('upper') | list %}
+{% if 'A' not in manual_types and 'CNAME' not in manual_types %}
+{{ owner }} {{ pdns_zone_default_ttl }} IN A {{ host_ip }}
+{% endif %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if item.subnet is defined %}
+; PTR records générés depuis les ansible_host et vm_nets dans {{ item.subnet }}.
+{% set prefix = item.subnet | ansible.utils.ipaddr('prefix') | int %}
+{% set host_octets = ((32 - prefix) // 8) %}
+{% for hostname in groups['all'] | sort %}
+{% set host_ips = ([hostvars[hostname].ansible_host | default('')] + (hostvars[hostname].vm_nets | default([]) | map(attribute='ip') | list)) | reject('equalto', '') | unique | list %}
+{% for host_ip in host_ips %}
+{% if host_ip | ansible.utils.ipaddr(item.subnet) %}
+{% if item.classless | default(false) | bool %}
+{% set reverse_owner = host_ip.split('.')[-1] %}
+{% else %}
+{% set reverse_owner = (host_ip.split('.') | reverse | list)[:host_octets] | join('.') %}
+{% endif %}
+{% set manual_types = item.records | default([]) | selectattr('name', 'equalto', reverse_owner) | map(attribute='type') | map('upper') | list %}
+{% if 'PTR' not in manual_types and 'CNAME' not in manual_types %}
+{{ reverse_owner }} {{ pdns_zone_default_ttl }} IN PTR {{ hostname }}.
+{% endif %}
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% endif %}

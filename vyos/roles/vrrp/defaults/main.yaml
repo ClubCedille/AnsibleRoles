@@ -1,0 +1,2 @@
+---
+vrrp: {}  # noqa: var-naming[no-role-prefix]
